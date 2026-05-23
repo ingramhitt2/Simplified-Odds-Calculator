@@ -1,0 +1,371 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{display:flex;gap:0;min-height:500px}
+.sidebar{width:200px;flex-shrink:0;border-right:0.5px solid var(--color-border-tertiary);padding:1rem 0;position:sticky;top:0;max-height:560px;overflow-y:auto}
+.sidebar-label{font-size:11px;font-weight:500;color:var(--color-text-tertiary);padding:6px 1rem 4px;text-transform:uppercase;letter-spacing:.06em}
+.nav{display:block;padding:7px 1rem;font-size:13px;color:var(--color-text-secondary);cursor:pointer;border-left:2px solid transparent}
+.nav:hover{color:var(--color-text-primary);background:var(--color-background-secondary)}
+.nav.on{color:var(--color-text-primary);border-left-color:#639922;background:var(--color-background-secondary);font-weight:500}
+.pane{flex:1;padding:1.5rem;overflow-y:auto;max-height:560px}
+.sec{display:none}.sec.on{display:block}
+h1{font-size:20px;font-weight:500;margin-bottom:3px;color:var(--color-text-primary)}
+.sub{font-size:13px;color:var(--color-text-secondary);padding-bottom:1rem;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.25rem}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:.9rem}
+.card h3{font-size:14px;font-weight:500;margin-bottom:.55rem;color:var(--color-text-primary)}
+.card p,.card li{font-size:13px;color:var(--color-text-secondary);line-height:1.65}
+.card ul{padding-left:1.15rem;margin-top:.3rem}
+.card li{margin-bottom:.3rem}
+.card li strong{color:var(--color-text-primary);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:.75rem 0}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.85rem 1rem}
+.metric-label{font-size:11px;color:var(--color-text-tertiary);margin-bottom:4px}
+.metric-val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.metric-val.pos{color:#3B6D11}
+.metric-val.neg{color:#A32D2D}
+.metric-val.neu{color:#185FA5}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:.65rem}
+.row label{font-size:13px;color:var(--color-text-secondary);width:160px;flex-shrink:0}
+.row input{flex:1;max-width:120px}
+.row span{font-size:13px;font-weight:500;color:var(--color-text-primary);min-width:60px}
+.note{background:var(--color-background-secondary);border-left:2px solid #639922;border-radius:0;padding:.65rem .9rem;margin:.75rem 0;font-size:13px;color:var(--color-text-secondary)}
+.note strong{color:var(--color-text-primary);font-weight:500}
+.book-row{display:grid;grid-template-columns:100px 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+.book-label{font-weight:500;color:var(--color-text-primary)}
+.odds-cell{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:5px 8px;text-align:center;color:var(--color-text-secondary);font-size:12px}
+.odds-cell.best{background:#EAF3DE;color:#27500A;font-weight:500}
+.odds-cell.worst{background:#FCEBEB;color:#791F1F}
+.arb-result{background:#EAF3DE;border:0.5px solid #97C459;border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin:.75rem 0}
+.arb-result h3{color:#27500A;font-size:14px;font-weight:500;margin-bottom:.5rem}
+.arb-result p{font-size:13px;color:#3B6D11}
+.no-arb{background:#FCEBEB;border:0.5px solid #F09595;border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin:.75rem 0}
+.no-arb p{font-size:13px;color:#A32D2D}
+.tag{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:4px;margin:0 3px 3px 0}
+.tg{background:#EAF3DE;color:#27500A}
+.tr{background:#FCEBEB;color:#791F1F}
+.tb{background:#E6F1FB;color:#0C447C}
+.ta{background:#FAEEDA;color:#633806}
+@media(max-width:560px){.wrap{flex-direction:column}.sidebar{width:100%;max-height:none;border-right:none;border-bottom:0.5px solid var(--color-border-tertiary)}.two{grid-template-columns:1fr}.book-row{grid-template-columns:80px 1fr 1fr 1fr}}
+</style>
+<h2 class="sr-only">Sports betting EV and arbitrage calculator — implied probability, expected value, and arbitrage math</h2>
+<div class="wrap">
+<div class="sidebar">
+<div class="sidebar-label">Tools</div>
+<div class="nav on" onclick="show('odds')">Odds converter</div>
+<div class="nav" onclick="show('ev')">EV calculator</div>
+<div class="nav" onclick="show('arb')">Arb calculator</div>
+<div class="nav" onclick="show('line')">Line shopping</div>
+<div class="nav" onclick="show('kelly')">Kelly criterion</div>
+</div>
+<div class="pane">
+
+<div class="sec on" id="s-odds">
+<h1>Odds converter & vig calculator</h1>
+<p class="sub">Convert American odds to implied probability and see the book's built-in edge</p>
+<div class="card">
+<h3>Enter a two-sided market</h3>
+<div class="row"><label>Side A odds (American)</label><input type="number" id="oddsA" value="-150" step="1"><span id="probA">60.0%</span></div>
+<div class="row"><label>Side B odds (American)</label><input type="number" id="oddsB" value="+130" step="1"><span id="probB">43.5%</span></div>
+</div>
+<div class="metrics">
+<div class="metric"><div class="metric-label">Side A implied prob</div><div class="metric-val neu" id="mProbA">60.0%</div></div>
+<div class="metric"><div class="metric-label">Side B implied prob</div><div class="metric-val neu" id="mProbB">43.5%</div></div>
+<div class="metric"><div class="metric-label">Total overround</div><div class="metric-val neg" id="mOver">103.5%</div></div>
+<div class="metric"><div class="metric-label">Book's vig</div><div class="metric-val neg" id="mVig">3.5%</div></div>
+</div>
+<div class="note" id="vigNote"><strong>What this means:</strong> The book prices both sides so they sum to 103.5% — guaranteeing a 3.4% margin if action is balanced. You need to overcome this edge just to break even.</div>
+<div class="card" style="margin-top:.75rem">
+<h3>True (no-vig) probabilities</h3>
+<div class="metrics" style="margin-top:.5rem">
+<div class="metric"><div class="metric-label">True prob Side A</div><div class="metric-val" id="trueA">57.97%</div></div>
+<div class="metric"><div class="metric-label">True prob Side B</div><div class="metric-val" id="trueB">42.03%</div></div>
+<div class="metric"><div class="metric-label">Fair odds Side A</div><div class="metric-val" id="fairA">-138</div></div>
+<div class="metric"><div class="metric-label">Fair odds Side B</div><div class="metric-val" id="fairB">+138</div></div>
+</div>
+</div>
+</div>
+
+<div class="sec" id="s-ev">
+<h1>Expected value calculator</h1>
+<p class="sub">Find out if a bet has positive or negative EV based on your true probability estimate</p>
+<div class="card">
+<h3>Your inputs</h3>
+<div class="row"><label>Book's odds (American)</label><input type="number" id="evOdds" value="+110" step="1"><span id="evImpl">47.6%</span></div>
+<div class="row"><label>Your true win prob (%)</label><input type="number" id="evTrue" value="52" min="1" max="99" step="0.5"><span></span></div>
+<div class="row"><label>Stake ($)</label><input type="number" id="evStake" value="100" min="1" step="1"><span></span></div>
+</div>
+<div class="metrics">
+<div class="metric"><div class="metric-label">Book implied prob</div><div class="metric-val neu" id="evImplOut">47.6%</div></div>
+<div class="metric"><div class="metric-label">Your edge</div><div class="metric-val" id="evEdge">+4.4%</div></div>
+<div class="metric"><div class="metric-label">EV per bet</div><div class="metric-val" id="evOut">+$9.20</div></div>
+<div class="metric"><div class="metric-label">ROI on stake</div><div class="metric-val" id="evROI">+9.2%</div></div>
+</div>
+<div id="evNote" class="note"></div>
+<div class="card" style="margin-top:.75rem">
+<h3>Scale: 100 bets at this stake</h3>
+<div class="metrics" style="margin-top:.5rem">
+<div class="metric"><div class="metric-label">Total wagered</div><div class="metric-val" id="ev100W">$10,000</div></div>
+<div class="metric"><div class="metric-label">Expected profit</div><div class="metric-val" id="ev100P">+$920</div></div>
+<div class="metric"><div class="metric-label">Expected wins</div><div class="metric-val" id="ev100Wins">52</div></div>
+<div class="metric"><div class="metric-label">Expected losses</div><div class="metric-val" id="ev100Loss">48</div></div>
+</div>
+</div>
+</div>
+
+<div class="sec" id="s-arb">
+<h1>Arbitrage calculator</h1>
+<p class="sub">Lock in a guaranteed profit by backing both sides at different books</p>
+<div class="card">
+<h3>Best available odds across books</h3>
+<div class="row"><label>Side A best odds (American)</label><input type="number" id="arbA" value="-110" step="1"></div>
+<div class="row"><label>Side B best odds (American)</label><input type="number" id="arbB" value="+125" step="1"></div>
+<div class="row"><label>Total bankroll to deploy ($)</label><input type="number" id="arbBank" value="1000" min="1" step="10"></div>
+</div>
+<div class="metrics">
+<div class="metric"><div class="metric-label">Side A implied</div><div class="metric-val neu" id="arbImpA">52.4%</div></div>
+<div class="metric"><div class="metric-label">Side B implied</div><div class="metric-val neu" id="arbImpB">44.4%</div></div>
+<div class="metric"><div class="metric-label">Combined</div><div class="metric-val" id="arbComb">96.8%</div></div>
+<div class="metric"><div class="metric-label">Arb margin</div><div class="metric-val" id="arbMargin">3.2%</div></div>
+</div>
+<div id="arbResult"></div>
+<div class="card" style="margin-top:.5rem">
+<h3>Optimal bet sizing</h3>
+<div class="metrics" style="margin-top:.5rem">
+<div class="metric"><div class="metric-label">Stake on Side A</div><div class="metric-val" id="stakeA">$532</div></div>
+<div class="metric"><div class="metric-label">Stake on Side B</div><div class="metric-val" id="stakeB">$468</div></div>
+<div class="metric"><div class="metric-label">Profit if A wins</div><div class="metric-val pos" id="profA">+$31</div></div>
+<div class="metric"><div class="metric-label">Profit if B wins</div><div class="metric-val pos" id="profB">+$31</div></div>
+</div>
+</div>
+</div>
+
+<div class="sec" id="s-line">
+<h1>Line shopping simulator</h1>
+<p class="sub">See how much value you gain by finding the best line across multiple books</p>
+<div class="card">
+<h3>Same game, different books</h3>
+<div class="book-row" style="font-size:11px;color:var(--color-text-tertiary)"><span></span><span>Team A odds</span><span>Team B odds</span><span>Market vig</span></div>
+<div class="book-row"><span class="book-label">DraftKings</span><span class="odds-cell" id="dk1">-115</span><span class="odds-cell" id="dk2">-105</span><span class="odds-cell" id="dkvig"></span></div>
+<div class="book-row"><span class="book-label">FanDuel</span><span class="odds-cell" id="fd1">-110</span><span class="odds-cell" id="fd2">-110</span><span class="odds-cell" id="fdvig"></span></div>
+<div class="book-row"><span class="book-label">BetMGM</span><span class="odds-cell" id="bm1">-120</span><span class="odds-cell" id="bm2">+100</span><span class="odds-cell" id="bmvig"></span></div>
+<div class="book-row"><span class="book-label">Caesars</span><span class="odds-cell" id="cs1">-112</span><span class="odds-cell" id="cs2">-108</span><span class="odds-cell" id="csvig"></span></div>
+<div class="book-row"><span class="book-label">Pinnacle</span><span class="odds-cell" id="pn1">-107</span><span class="odds-cell" id="pn2">-103</span><span class="odds-cell" id="pnvig"></span></div>
+</div>
+<div class="card">
+<h3>Best line result</h3>
+<div class="metrics">
+<div class="metric"><div class="metric-label">Best Team A line</div><div class="metric-val tg" id="bestA1" style="font-size:16px">-107 (Pinnacle)</div></div>
+<div class="metric"><div class="metric-label">Best Team B line</div><div class="metric-val tg" id="bestB1" style="font-size:16px">+100 (BetMGM)</div></div>
+</div>
+<div class="metrics" style="margin-top:0">
+<div class="metric"><div class="metric-label">Worst Team A line</div><div class="metric-val neg" style="font-size:16px" id="worstA1">-120 (BetMGM)</div></div>
+<div class="metric"><div class="metric-label">Value gained (100u)</div><div class="metric-val pos" id="valGained">+$11.90</div></div>
+</div>
+</div>
+<div class="note">Pinnacle is the sharpest book in the world — closest to true market price, lowest vig. Recreational books (DraftKings, FanDuel) have wider spreads but offer promos. Sharps use Pinnacle as the "closing line" benchmark.</div>
+</div>
+
+<div class="sec" id="s-kelly">
+<h1>Kelly criterion</h1>
+<p class="sub">The mathematically optimal bet size to maximize long-run bankroll growth without going broke</p>
+<div class="card">
+<h3>Your inputs</h3>
+<div class="row"><label>Book's odds (American)</label><input type="number" id="kOdds" value="+110" step="1"></div>
+<div class="row"><label>Your true win prob (%)</label><input type="number" id="kProb" value="52" min="1" max="99" step="0.5"></div>
+<div class="row"><label>Bankroll ($)</label><input type="number" id="kBank" value="5000" min="100" step="100"></div>
+</div>
+<div class="metrics">
+<div class="metric"><div class="metric-label">Full Kelly %</div><div class="metric-val neu" id="kFull">4.4%</div></div>
+<div class="metric"><div class="metric-label">Full Kelly $</div><div class="metric-val neu" id="kFullD">$218</div></div>
+<div class="metric"><div class="metric-label">Half Kelly %</div><div class="metric-val pos" id="kHalf">2.2%</div></div>
+<div class="metric"><div class="metric-label">Half Kelly $</div><div class="metric-val pos" id="kHalfD">$109</div></div>
+</div>
+<div class="note" id="kNote"></div>
+<div class="card" style="margin-top:.75rem">
+<h3>Why sharps use half Kelly</h3>
+<p style="font-size:13px;color:var(--color-text-secondary);line-height:1.65">Full Kelly is theoretically optimal but assumes your probability estimate is perfectly accurate. In practice, your edge estimate always has some error. Half Kelly gives up ~25% of theoretical growth rate but cuts bankroll variance by 50% — a much smoother ride. Most professional bettors use between 25% and 50% Kelly as their upper sizing limit, then cap any single bet at 3–5% of bankroll regardless.</p>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+function toImpl(odds){
+  odds=parseFloat(odds);
+  if(isNaN(odds))return 0.5;
+  if(odds<0)return Math.abs(odds)/(Math.abs(odds)+100);
+  return 100/(odds+100);
+}
+function toDecimal(odds){
+  odds=parseFloat(odds);
+  if(odds<0)return 1+100/Math.abs(odds);
+  return 1+odds/100;
+}
+function fairOdds(prob){
+  if(prob>=1)return -9999;
+  if(prob<=0)return 9999;
+  if(prob>0.5){let r=-(prob/(1-prob))*100;return Math.round(r);}
+  else{let r=((1-prob)/prob)*100;return '+'+Math.round(r);}
+}
+function pct(n){return (n*100).toFixed(1)+'%';}
+function usd(n){return (n>=0?'+$':'-$')+Math.abs(n).toFixed(2);}
+
+function calcOdds(){
+  let a=parseFloat(document.getElementById('oddsA').value)||0;
+  let b=parseFloat(document.getElementById('oddsB').value)||0;
+  let pA=toImpl(a), pB=toImpl(b);
+  let over=pA+pB;
+  let vig=over-1;
+  let tA=pA/over, tB=pB/over;
+  document.getElementById('probA').textContent=pct(pA);
+  document.getElementById('probB').textContent=pct(pB);
+  document.getElementById('mProbA').textContent=pct(pA);
+  document.getElementById('mProbB').textContent=pct(pB);
+  document.getElementById('mOver').textContent=pct(over);
+  document.getElementById('mVig').textContent=pct(vig);
+  document.getElementById('trueA').textContent=pct(tA);
+  document.getElementById('trueB').textContent=pct(tB);
+  document.getElementById('fairA').textContent=fairOdds(tA);
+  document.getElementById('fairB').textContent=fairOdds(tB);
+  document.getElementById('vigNote').innerHTML='<strong>What this means:</strong> The book prices both sides so they sum to '+pct(over)+' — guaranteeing a '+pct(vig/over)+' margin if action is balanced. You need to overcome this vig just to break even.';
+}
+
+function calcEV(){
+  let odds=parseFloat(document.getElementById('evOdds').value)||110;
+  let trueP=parseFloat(document.getElementById('evTrue').value)/100||0.52;
+  let stake=parseFloat(document.getElementById('evStake').value)||100;
+  let impl=toImpl(odds);
+  let profit=odds>0?odds/100:100/Math.abs(odds);
+  let ev=(trueP*profit*stake)-((1-trueP)*stake);
+  let edge=trueP-impl;
+  let roi=ev/stake*100;
+  document.getElementById('evImpl').textContent=pct(impl);
+  document.getElementById('evImplOut').textContent=pct(impl);
+  document.getElementById('evEdge').textContent=(edge>=0?'+':'')+pct(edge);
+  document.getElementById('evEdge').className='metric-val '+(edge>=0?'pos':'neg');
+  document.getElementById('evOut').textContent=usd(ev);
+  document.getElementById('evOut').className='metric-val '+(ev>=0?'pos':'neg');
+  document.getElementById('evROI').textContent=(roi>=0?'+':'')+roi.toFixed(1)+'%';
+  document.getElementById('evROI').className='metric-val '+(roi>=0?'pos':'neg');
+  document.getElementById('ev100W').textContent='$'+(stake*100).toLocaleString();
+  document.getElementById('ev100P').textContent=usd(ev*100);
+  document.getElementById('ev100P').className='metric-val '+(ev>=0?'pos':'neg');
+  document.getElementById('ev100Wins').textContent=Math.round(trueP*100);
+  document.getElementById('ev100Loss').textContent=Math.round((1-trueP)*100);
+  let noteEl=document.getElementById('evNote');
+  if(ev>0){noteEl.innerHTML='<strong>+EV bet.</strong> Your estimated true probability ('+pct(trueP)+') exceeds the book\'s implied probability ('+pct(impl)+'). Over a large sample, this bet profits. The sharpness of your probability model determines whether this edge is real.';}
+  else{noteEl.innerHTML='<strong>-EV bet.</strong> The book\'s implied probability ('+pct(impl)+') exceeds your estimated true probability ('+pct(trueP)+'). Avoid this bet — you\'re paying for the privilege of losing.';}
+}
+
+function calcArb(){
+  let a=parseFloat(document.getElementById('arbA').value)||0;
+  let b=parseFloat(document.getElementById('arbB').value)||0;
+  let bank=parseFloat(document.getElementById('arbBank').value)||1000;
+  let pA=toImpl(a), pB=toImpl(b);
+  let comb=pA+pB;
+  let margin=(1-comb);
+  document.getElementById('arbImpA').textContent=pct(pA);
+  document.getElementById('arbImpB').textContent=pct(pB);
+  document.getElementById('arbComb').textContent=pct(comb);
+  document.getElementById('arbComb').className='metric-val '+(comb<1?'pos':'neg');
+  document.getElementById('arbMargin').textContent=(comb<1?'+':'')+pct(Math.abs(margin));
+  document.getElementById('arbMargin').className='metric-val '+(comb<1?'pos':'neg');
+  let resEl=document.getElementById('arbResult');
+  if(comb<1){
+    let decA=toDecimal(a), decB=toDecimal(b);
+    let stakeA=bank/decA/(1/decA+1/decB);
+    let stakeB=bank-stakeA;
+    let profA=(stakeA*decA)-bank;
+    let profB=(stakeB*decB)-bank;
+    document.getElementById('stakeA').textContent='$'+Math.round(stakeA).toLocaleString();
+    document.getElementById('stakeB').textContent='$'+Math.round(stakeB).toLocaleString();
+    document.getElementById('profA').textContent=usd(profA);
+    document.getElementById('profB').textContent=usd(profB);
+    resEl.innerHTML='<div class="arb-result"><h3>Arbitrage opportunity exists</h3><p>Combined implied probability is '+pct(comb)+' — below 100%, guaranteeing profit regardless of outcome. Margin: '+pct(Math.abs(margin))+'.</p></div>';
+  } else {
+    document.getElementById('stakeA').textContent='—';
+    document.getElementById('stakeB').textContent='—';
+    document.getElementById('profA').textContent='—';
+    document.getElementById('profB').textContent='—';
+    resEl.innerHTML='<div class="no-arb"><p>No arb exists. Combined implied probability is '+pct(comb)+' — '+pct(comb-1)+' above 100%. The books\' combined vig exceeds any cross-book edge on this market.</p></div>';
+  }
+}
+
+function calcLine(){
+  let books=[
+    {name:'DraftKings',a:-115,b:-105},
+    {name:'FanDuel',a:-110,b:-110},
+    {name:'BetMGM',a:-120,b:100},
+    {name:'Caesars',a:-112,b:-108},
+    {name:'Pinnacle',a:-107,b:-103}
+  ];
+  let ids=[['dk1','dk2','dkvig'],['fd1','fd2','fdvig'],['bm1','bm2','bmvig'],['cs1','cs2','csvig'],['pn1','pn2','pnvig']];
+  let bestA=-Infinity,bestAName='',worstA=Infinity,worstAName='';
+  let bestB=-Infinity,bestBName='';
+  books.forEach((bk,i)=>{
+    let pA=toImpl(bk.a),pB=toImpl(bk.b);
+    let vig=pA+pB-1;
+    let el1=document.getElementById(ids[i][0]);
+    let el2=document.getElementById(ids[i][1]);
+    let elv=document.getElementById(ids[i][2]);
+    el1.textContent=(bk.a>0?'+':'')+bk.a;
+    el2.textContent=(bk.b>0?'+':'')+bk.b;
+    elv.textContent='+'+pct(vig);
+    el1.className='odds-cell';el2.className='odds-cell';
+    let decA=toDecimal(bk.a),decB=toDecimal(bk.b);
+    if(decA>bestA){bestA=decA;bestAName=bk.name;}
+    if(decA<worstA){worstA=decA;worstAName=bk.name;}
+    if(decB>bestB){bestB=decB;bestBName=bk.name;}
+  });
+  books.forEach((bk,i)=>{
+    let decA=toDecimal(bk.a),decB=toDecimal(bk.b);
+    if(Math.abs(decA-bestA)<0.001)document.getElementById(ids[i][0]).className='odds-cell best';
+    if(Math.abs(decA-worstA)<0.001)document.getElementById(ids[i][0]).className='odds-cell worst';
+    if(Math.abs(decB-bestB)<0.001)document.getElementById(ids[i][1]).className='odds-cell best';
+  });
+  let bestAOdds=books.find(b=>toDecimal(b.a)===bestA);
+  let bestBOdds=books.find(b=>toDecimal(b.b)===bestB);
+  let worstAOdds=books.find(b=>toDecimal(b.a)===worstA);
+  document.getElementById('bestA1').textContent=(bestAOdds.a>0?'+':'')+bestAOdds.a+' ('+bestAName+')';
+  document.getElementById('bestB1').textContent=(bestBOdds.b>0?'+':'')+bestBOdds.b+' ('+bestBName+')';
+  document.getElementById('worstA1').textContent=(worstAOdds.a>0?'+':'')+worstAOdds.a+' ('+worstAName+')';
+  let valGain=(bestA-worstA)*100;
+  document.getElementById('valGained').textContent=usd(valGain);
+}
+
+function calcKelly(){
+  let odds=parseFloat(document.getElementById('kOdds').value)||110;
+  let p=parseFloat(document.getElementById('kProb').value)/100||0.52;
+  let bank=parseFloat(document.getElementById('kBank').value)||5000;
+  let b=odds>0?odds/100:100/Math.abs(odds);
+  let q=1-p;
+  let kelly=(b*p-q)/b;
+  if(kelly<0)kelly=0;
+  let half=kelly/2;
+  document.getElementById('kFull').textContent=pct(kelly);
+  document.getElementById('kFullD').textContent='$'+Math.round(kelly*bank).toLocaleString();
+  document.getElementById('kHalf').textContent=pct(half);
+  document.getElementById('kHalfD').textContent='$'+Math.round(half*bank).toLocaleString();
+  let noteEl=document.getElementById('kNote');
+  if(kelly<=0){noteEl.innerHTML='<strong>Negative Kelly:</strong> This bet has no edge — do not bet.';}
+  else if(kelly>0.1){noteEl.innerHTML='<strong>Large Kelly:</strong> '+pct(kelly)+' full Kelly. Most professionals cap at 3–5% of bankroll per bet regardless of Kelly output. Large Kelly values usually indicate overconfidence in the edge estimate.';}
+  else{noteEl.innerHTML='<strong>Reasonable edge.</strong> Full Kelly suggests '+pct(kelly)+' of bankroll. Half Kelly ('+pct(half)+') is the more prudent real-world choice — reduces variance significantly at modest growth cost.';}
+}
+
+function show(id){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));
+  document.getElementById('s-'+id).classList.add('on');
+  event.currentTarget.classList.add('on');
+  document.querySelector('.pane').scrollTop=0;
+}
+
+['oddsA','oddsB'].forEach(id=>document.getElementById(id).addEventListener('input',calcOdds));
+['evOdds','evTrue','evStake'].forEach(id=>document.getElementById(id).addEventListener('input',calcEV));
+['arbA','arbB','arbBank'].forEach(id=>document.getElementById(id).addEventListener('input',calcArb));
+['kOdds','kProb','kBank'].forEach(id=>document.getElementById(id).addEventListener('input',calcKelly));
+
+calcOdds();calcEV();calcArb();calcLine();calcKelly();
+</script>
